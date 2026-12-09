@@ -480,6 +480,33 @@ app.get("/api/predictions/basketball", async (_req, res) => {
   }
 });
 
+// SUREEDGE INDIVIDUAL MATCH ODDS
+app.get("/api/predictions/event/:id/odds", async (req, res) => {
+  try {
+    const eventId = req.params.id;
+
+    if (!/^[a-zA-Z0-9_-]{1,100}$/.test(eventId)) {
+      return res.status(400).json({
+        error: "Invalid match ID."
+      });
+    }
+
+    const result = await oddsRelay(
+      `/v2/odds/event/${encodeURIComponent(eventId)}?region=ng`
+    );
+
+    res.json({
+      event_id: eventId,
+      odds: result,
+      fetched_at: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(502).json({
+      error: error.message
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(
     `Multi-sport arbitrage dashboard running on port ${PORT}`
