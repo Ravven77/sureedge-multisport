@@ -438,9 +438,17 @@ status();
   <input id="se-match-search" type="search" placeholder="Search teams or competitions">
 
   <div id="se-fixture-count" class="meta">Loading fixtures...</div>
-  <div id="se-fixtures">
-    <div class="empty">Loading upcoming matches...</div>
-  </div>
+
+<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0">
+  <label for="se-date-filter">Choose match date:</label>
+  <input type="date" id="se-date-filter"
+    style="padding:10px;border-radius:8px;background:#111923;color:#fff;border:1px solid #263545">
+  <button type="button" id="se-date-clear">All upcoming</button>
+</div>
+
+<div id="se-fixtures">
+  <div class="empty">Loading upcoming matches...</div>
+</div>
 </section>
 
 
