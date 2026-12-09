@@ -463,6 +463,23 @@ app.get("/api/predictions/events", async (_req, res) => {
   }
 });
 
+// SUREEDGE BASKETBALL FIXTURES TEST
+app.get("/api/predictions/basketball", async (_req, res) => {
+  try {
+    const result = await oddsRelay(
+      "/v2/events?region=ng&sport=basketball"
+    );
+
+    res.json({
+      sport: "basketball",
+      total_events: result.meta?.count || result.data?.length || 0,
+      events: (result.data || []).slice(0, 20)
+    });
+  } catch (error) {
+    res.status(502).json({ error: error.message });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(
     `Multi-sport arbitrage dashboard running on port ${PORT}`
