@@ -403,7 +403,7 @@ app.get("/api/scan", async (req, res) => {
       pages_checked: pages,
       more_pages_available: Boolean(cursor),
       verified_bookmakers: [...returnedBooks],
-      opportunities,
+      opportunities,debug_sample_event: matchingEvents[0] || null,
       fetched_at: new Date().toISOString(),
       note: matchingEvents.length
         ? "Only bookmaker odds actually returned by OddsRelay were considered."
