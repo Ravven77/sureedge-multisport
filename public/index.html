@@ -473,14 +473,31 @@ status();
   function render(){
     const search = searchBox.value.trim().toLowerCase();
 
-    const matches = allFixtures[currentSport].filter(match => {
-      const text = [
-        match.home_team, match.away_team,
-        match.competition_key, match.sport_title
-      ].join(" ").toLowerCase();
+    const dateFilter = document.getElementById("se-date-filter");
+const selectedDate = dateFilter ? dateFilter.value : "";
 
-      return text.includes(search);
-    });
+const matches = allFixtures[currentSport].filter(match => {
+  const text = [
+    match.home_team, match.away_team,
+    match.competition_key, match.sport_title
+  ].join(" ").toLowerCase();
+
+  const kickoff = match.commence_time
+    ? new Date(match.commence_time)
+    : null;
+
+  const matchDate = kickoff
+    ? [
+        kickoff.getFullYear(),
+        String(kickoff.getMonth() + 1).padStart(2, "0"),
+        String(kickoff.getDate()).padStart(2, "0")
+      ].join("-")
+    : "";
+
+  const dateMatches = !selectedDate || matchDate === selectedDate;
+
+  return text.includes(search) && dateMatches;
+});
 
     countBox.textContent = matches.length + " fixtures found";
 
