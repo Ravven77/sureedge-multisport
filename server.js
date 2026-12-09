@@ -9,7 +9,17 @@ app.use(express.static("public"));
 const PORT = process.env.PORT || 3000;
 const ODDSRELAY_KEY = process.env.ODDSRELAY_KEY || "";
 const BASE = "https://api.oddsrelay.io";
-const ALLOWED = new Set(["stake", "1xbet", "sportybet", "bet9ja"]);
+const ALLOWED = new Set([
+  "bangbet_ng",
+  "betway_ng",
+  "footballcom_ng",
+  "fortebet_ng",
+  "livescore_bet_ng",
+  "mozzartbet_ng",
+  "msport_ng",
+  "naijabet_ng",
+  "nairabet_ng"
+]);
 const SPORTS = new Set(["soccer","basketball","tennis","baseball","ice_hockey","american_football","cricket","rugby_union"]);
 const BOOK_ALIASES = {
   stake: ["stake"],
