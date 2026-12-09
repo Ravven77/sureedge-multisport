@@ -412,5 +412,141 @@ status();
 </script>
 <!-- END SUREEDGE LOGIN -->
 
+<!-- SUREEDGE PREDICTIONS CENTRE -->
+<style>
+#se-predictions{margin-top:28px}
+#se-predictions .se-tabs{display:flex;gap:10px;flex-wrap:wrap;margin:15px 0}
+#se-predictions button{background:#172536;color:#edf4fb;border:1px solid #34465b;border-radius:9px;padding:11px 17px;font-weight:700}
+#se-predictions button.active{background:#35d39a;color:#062318}
+#se-predictions input{width:100%;padding:13px;background:#0b121a;color:white;border:1px solid #263545;border-radius:9px;margin:8px 0}
+.se-match{background:#0b141e;border:1px solid #263545;border-radius:13px;padding:15px;margin:12px 0}
+.se-match strong{font-size:15px}
+.se-match small{display:block;color:#92a2b4;margin-top:7px}
+.se-market-note{color:#92a2b4;font-size:12px;margin-top:10px}
+</style>
+
+<section class="panel" id="se-predictions">
+  <h1 style="font-size:27px">Predictions Centre</h1>
+  <p class="sub">Explore upcoming football and basketball fixtures.</p>
+
+  <div class="se-tabs">
+    <button class="active" id="se-football-tab">Football</button>
+    <button id="se-basketball-tab">Basketball</button>
+    <button id="se-refresh">Refresh</button>
+  </div>
+
+  <input id="se-match-search" type="search" placeholder="Search teams or competitions">
+
+  <div id="se-fixture-count" class="meta">Loading fixtures...</div>
+  <div id="se-fixtures">
+    <div class="empty">Loading upcoming matches...</div>
+  </div>
+</section>
+
+<script>
+(function(){
+  const root = document.getElementById("se-predictions");
+  if (!root) return;
+
+  let currentSport = "soccer";
+  let allFixtures = {soccer:[], basketball:[]};
+
+  const fixturesBox = document.getElementById("se-fixtures");
+  const countBox = document.getElementById("se-fixture-count");
+  const searchBox = document.getElementById("se-match-search");
+
+  function safe(value){
+    return String(value || "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+    }[c]));
+  }
+
+  function render(){
+    const search = searchBox.value.trim().toLowerCase();
+
+    const matches = allFixtures[currentSport].filter(match => {
+      const text = [
+        match.home_team, match.away_team,
+        match.competition_key, match.sport_title
+      ].join(" ").toLowerCase();
+
+      return text.includes(search);
+    });
+
+    countBox.textContent = matches.length + " fixtures found";
+
+    if(!matches.length){
+      fixturesBox.innerHTML =
+        '<div class="empty">No matching fixtures found. Try another search.</div>';
+      return;
+    }
+
+    fixturesBox.innerHTML = matches.map(match => {
+      const kickoff = match.commence_time
+        ? new Date(match.commence_time).toLocaleString()
+        : "Kickoff time unavailable";
+
+      return `
+        <article class="se-match">
+          <strong>${safe(match.home_team)} vs ${safe(match.away_team)}</strong>
+          <small>${safe(match.competition_key || match.sport_title || "Competition")}</small>
+          <small>Kickoff: ${safe(kickoff)}</small>
+          <div class="se-market-note">
+            Fixture available · Betting markets and predictions are being connected.
+          </div>
+        </article>
+      `;
+    }).join("");
+  }
+
+  async function loadFixtures(){
+    fixturesBox.innerHTML = '<div class="empty">Fetching fixtures...</div>';
+    countBox.textContent = "Connecting to SureEdge...";
+
+    try{
+      const response = await fetch("/api/predictions/events");
+      const result = await response.json();
+
+      if(!response.ok) throw new Error(result.error || "Could not load fixtures");
+
+      allFixtures.soccer = result.sports?.soccer?.data || [];
+      allFixtures.basketball = result.sports?.basketball?.data || [];
+
+      render();
+    }catch(error){
+      fixturesBox.innerHTML =
+        '<div class="empty error">' + safe(error.message) + '</div>';
+      countBox.textContent = "Fixture connection failed";
+    }
+  }
+
+  function chooseSport(sport){
+    currentSport = sport;
+
+    document.getElementById("se-football-tab")
+      .classList.toggle("active", sport === "soccer");
+
+    document.getElementById("se-basketball-tab")
+      .classList.toggle("active", sport === "basketball");
+
+    render();
+  }
+
+  document.getElementById("se-football-tab")
+    .addEventListener("click", () => chooseSport("soccer"));
+
+  document.getElementById("se-basketball-tab")
+    .addEventListener("click", () => chooseSport("basketball"));
+
+  document.getElementById("se-refresh")
+    .addEventListener("click", loadFixtures);
+
+  searchBox.addEventListener("input", render);
+
+  loadFixtures();
+})();
+</script>
+<!-- END SUREEDGE PREDICTIONS CENTRE -->
+
 </body>
 </html>
