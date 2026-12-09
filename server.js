@@ -22,10 +22,15 @@ const ALLOWED = new Set([
 ]);
 const SPORTS = new Set(["soccer","basketball","tennis","baseball","ice_hockey","american_football","cricket","rugby_union"]);
 const BOOK_ALIASES = {
-  stake: ["stake"],
-  "1xbet": ["1xbet","1xbet_ng","1xbet-nigeria"],
-  sportybet: ["sportybet","sportybet_ng","sportybet-ng"],
-  bet9ja: ["bet9ja","bet9ja_ng","bet9ja-ng"]
+  bangbet_ng: ["bangbet_ng", "bangbet"],
+  betway_ng: ["betway_ng", "betway"],
+  footballcom_ng: ["footballcom_ng", "football.com"],
+  fortebet_ng: ["fortebet_ng", "fortebet"],
+  livescore_bet_ng: ["livescore_bet_ng", "livescore bet"],
+  mozzartbet_ng: ["mozzartbet_ng", "mozzartbet"],
+  msport_ng: ["msport_ng", "msport"],
+  naijabet_ng: ["naijabet_ng", "naijabet"],
+  nairabet_ng: ["nairabet_ng", "nairabet"]
 };
 
 async function oddsRelay(path) {
