@@ -1,61 +1,283 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>SureEdge • Multi-sport Arbitrage</title>
 <style>
-:root{--bg:#0a0e13;--panel:#111923;--panel2:#172230;--line:#263545;--muted:#92a2b4;--text:#edf4fb;--green:#35d39a;--red:#ff7373;--blue:#78aaff}
-*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#19304a 0%,transparent 65%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial}
-.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}.brand span{color:var(--green)}.status{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:8px 11px;border-radius:30px}
-h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:0 0 9px}.sub{color:var(--muted);max-width:700px;line-height:1.55;margin:0 0 25px}
+:root{--bg:#0a0e13;--panel:#111923;--line:#263545;--muted:#92a2b4;--text:#edf4fb;--green:#35d39a}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(900px 500px at 80% -10%,#19304a 0%,transparent 65%),var(--bg);color:var(--text);font:15px Inter,system-ui,Arial}
+.wrap{max-width:1180px;margin:auto;padding:28px 20px 60px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:26px}
+.brand{font-size:21px;font-weight:800;letter-spacing:-.5px}
+.brand span{color:var(--green)}
+.status{font-size:12px;color:var(--muted);border:1px solid var(--line);padding:8px 11px;border-radius:30px}
+h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:0 0 9px}
+.sub{color:var(--muted);max-width:700px;line-height:1.55;margin:0 0 25px}
 .panel{background:linear-gradient(145deg,var(--panel),#0f1720);border:1px solid var(--line);border-radius:18px;padding:20px;margin-bottom:18px;box-shadow:0 15px 45px #0002}
-.controls{display:grid;grid-template-columns:1.1fr 1fr auto;gap:13px;align-items:end}.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 8px}.field select,.field input{width:100%;background:#0b121a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:13px;font:inherit;outline:none}.btn{background:var(--green);border:0;border-radius:10px;color:#062318;font-weight:800;padding:14px 22px;cursor:pointer}.btn:disabled{opacity:.55;cursor:wait}
-.books{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}.chip{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}.chip.on{border-color:#277d60;color:#7ce9bd;background:#15382e}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}.stat small{display:block;color:var(--muted);margin-bottom:8px}.stat strong{font-size:22px}
-.result{border:1px solid var(--line);background:var(--panel);border-radius:15px;padding:18px;margin:12px 0}.resulthead{display:flex;justify-content:space-between;gap:12px;align-items:start}.event{font-size:17px;font-weight:750}.tag{color:#7ce9bd;background:#15382e;border-radius:30px;padding:6px 9px;font-size:12px;white-space:nowrap}.meta{color:var(--muted);font-size:12px;margin-top:5px}.legs{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}.legs th,.legs td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}.legs th{color:var(--muted);font-weight:500}.legs td:last-child,.legs th:last-child{text-align:right}
-.notice{color:var(--muted);font-size:13px;line-height:1.55}.empty{padding:30px;text-align:center;color:var(--muted)}.error{color:#ff9b9b}.foot{font-size:12px;color:#75879a;line-height:1.6;margin-top:24px}
-@media(max-width:700px){.controls{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.resulthead{flex-direction:column}.legs{font-size:12px}.legs th,.legs td{padding:8px 5px}}
-</style></head>
-<body><main class="wrap">
-<div class="top"><div class="brand">SURE<span>EDGE</span> <small style="font-size:10px;color:#8193a7;font-weight:600">NIGERIA</small></div><div class="status" id="connection">● Checking provider…</div></div>
+.controls{display:grid;grid-template-columns:1fr 1fr 1fr 1.4fr auto;gap:13px;align-items:end}
+.field label{display:block;color:var(--muted);font-size:12px;margin:0 0 8px}
+.field select,.field input{width:100%;background:#0b121a;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:13px;font:inherit;outline:none;min-width:0}
+.btn{background:var(--green);border:0;border-radius:10px;color:#062318;font-weight:800;padding:14px 22px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:wait}
+.books{display:flex;flex-wrap:wrap;gap:8px;margin-top:17px}
+.chip{border:1px solid var(--line);border-radius:30px;padding:7px 11px;color:var(--muted);font-size:12px}
+.chip.on{border-color:#277d60;color:#7ce9bd;background:#15382e}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.stat small{display:block;color:var(--muted);margin-bottom:8px}
+.stat strong{font-size:22px}
+.result{border:1px solid var(--line);background:var(--panel);border-radius:15px;padding:18px;margin:12px 0}
+.resulthead{display:flex;justify-content:space-between;gap:12px;align-items:start}
+.event{font-size:17px;font-weight:750}
+.tag{color:#7ce9bd;background:#15382e;border-radius:30px;padding:6px 9px;font-size:12px;white-space:nowrap}
+.meta{color:var(--muted);font-size:12px;margin-top:5px}
+.legs{width:100%;border-collapse:collapse;margin-top:14px;font-size:13px}
+.legs th,.legs td{text-align:left;padding:10px;border-bottom:1px solid var(--line)}
+.legs th{color:var(--muted);font-weight:500}
+.legs td:last-child,.legs th:last-child{text-align:right}
+.notice{color:var(--muted);font-size:13px;line-height:1.55}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.error{color:#ff9b9b}
+.foot{font-size:12px;color:#75879a;line-height:1.6;margin-top:24px}
+@media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.controls .btn{width:100%}}
+@media(max-width:500px){.controls{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.resulthead{flex-direction:column}.legs{font-size:12px}.legs th,.legs td{padding:8px 5px}}
+</style>
+</head>
+<body>
+<main class="wrap">
+
+<div class="top">
+<div class="brand">SURE<span>EDGE</span> <small style="font-size:10px;color:#8193a7;font-weight:600">NIGERIA</small></div>
+<div class="status" id="connection">● Checking provider…</div>
+</div>
+
 <h1>Multi-sport arbitrage scanner</h1>
-<p class="sub">Compare verified bookmaker prices across sports. The scanner calculates an opportunity only when every outcome in a market has a usable price.</p>
+<p class="sub">Compare available bookmaker prices across sports. Search matches, select a date and check calculated arbitrage opportunities.</p>
+
 <section class="panel">
 <div class="controls">
-<div class="field"><label for="sport">SPORT</label><select id="sport"><option value="soccer">Football</option><option value="basketball">Basketball</option><option value="tennis">Tennis</option><option value="baseball">Baseball</option><option value="ice_hockey">Ice hockey</option><option value="american_football">American football</option><option value="cricket">Cricket</option><option value="rugby_union">Rugby union</option></select></div>
-<div class="field"><label for="stake">TOTAL STAKE (₦)</label><input id="stake" type="number" min="1" step="1" value="7000"></div>
-<button class="btn" id="scan">Scan odds</button>
+
+<div class="field">
+<label for="sport">SPORT</label>
+<select id="sport">
+<option value="soccer">Football</option>
+<option value="basketball">Basketball</option>
+<option value="tennis">Tennis</option>
+<option value="baseball">Baseball</option>
+<option value="ice_hockey">Ice hockey</option>
+<option value="american_football">American football</option>
+<option value="cricket">Cricket</option>
+<option value="rugby_union">Rugby union</option>
+</select>
 </div>
-<div class="books" id="books">
-  <span class="chip">Bangbet</span>
-  <span class="chip">Betway</span>
-  <span class="chip">Football.com</span>
-  <span class="chip">Fortebet</span>
-  <span class="chip">LiveScore Bet</span>
-  <span class="chip">MozzartBet</span>
-  <span class="chip">MSport</span>
-  <span class="chip">NaijaBet</span>
-  <span class="chip">NairaBet</span>
-</div>>
-<p class="notice" style="margin:14px 0 0">Bookmakers are included only when their prices are actually present in the returned Nigeria feed. A bookmaker being listed here does not mean it has odds for every sport or event.</p>
+
+<div class="field">
+<label for="date">MATCH DATE</label>
+<input id="date" type="date">
+</div>
+
+<div class="field">
+<label for="stake">TOTAL STAKE (₦)</label>
+<input id="stake" type="number" min="1" step="1" value="7000">
+</div>
+
+<div class="field">
+<label for="match">SEARCH MATCH</label>
+<input id="match" type="text" placeholder="e.g. Arsenal or Real Madrid">
+</div>
+
+<button class="btn" id="scan">Scan odds</button>
+
+</div>
+
+<div class="books" id="books"></div>
+
+<p class="notice" style="margin:14px 0 0">
+Only bookmakers whose odds are actually returned by the provider can be compared. Availability differs by sport and match.
+</p>
 </section>
-<div class="stats"><div class="stat"><small>EVENTS CHECKED</small><strong id="events">—</strong></div><div class="stat"><small>VERIFIED BOOKMAKERS</small><strong id="verified">—</strong></div><div class="stat"><small>ARBITRAGE FOUND</small><strong id="count">—</strong></div></div>
-<section class="panel"><div style="display:flex;justify-content:space-between;align-items:center;gap:12px"><strong>Live opportunities</strong><span class="meta" id="updated">Not scanned yet</span></div><div id="results" class="empty">Choose a sport and scan to check available odds.</div></section>
-<p class="foot">Important: this tool is an odds calculator, not a bookmaker and not a guarantee that bets will be accepted. Odds can change, accounts can be limited, and markets can be voided or settled under different rules. Recheck every price on the bookmaker before placing all legs. No bets are placed automatically.</p>
+
+<div class="stats">
+<div class="stat"><small>EVENTS CHECKED</small><strong id="events">—</strong></div>
+<div class="stat"><small>VERIFIED BOOKMAKERS</small><strong id="verified">—</strong></div>
+<div class="stat"><small>ARBITRAGE FOUND</small><strong id="count">—</strong></div>
+</div>
+
+<section class="panel">
+<div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+<strong>Live opportunities</strong>
+<span class="meta" id="updated">Not scanned yet</span>
+</div>
+<div id="results" class="empty">Choose a sport, date and scan to check available odds.</div>
+</section>
+
+<p class="foot">
+Important: this tool is an odds calculator, not a bookmaker or a guarantee that bets will be accepted. Odds can change, accounts can be limited, and markets can be voided or settled under different rules. Recheck every price on the bookmaker before placing all legs. No bets are placed automatically.
+</p>
+
 </main>
+
 <script>
-const $=id=>document.getElementById(id);
-const money=n=>new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN",maximumFractionDigits:2}).format(n);
-async function status(){try{const r=await fetch("/api/status");const d=await r.json();$("connection").textContent=d.connected?"● Provider connected":"● Provider key required";$("connection").style.color=d.connected?"#7ce9bd":"#ffcc8a";}catch{$("connection").textContent="● Server unavailable";}}
-function esc(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function render(d){
- $("events").textContent=d.checked_events??0;$("verified").textContent=(d.verified_bookmakers||[]).length;$("count").textContent=(d.opportunities||[]).length;
- $("books").innerHTML=["stake","1xbet","sportybet","bet9ja"].map(b=>`<span class="chip ${(d.verified_bookmakers||[]).includes(b)?"on":""}">${b==="1xbet"?"1xBet":b==="sportybet"?"SportyBet":b==="bet9ja"?"Bet9ja":"Stake"} ${(d.verified_bookmakers||[]).includes(b)?"✓":"—"}</span>`).join("");
- $("updated").textContent="Fetched "+new Date(d.fetched_at).toLocaleTimeString();
- const items=d.opportunities||[];
- if(!items.length){$("results").innerHTML=`<div class="empty">No verified arbitrage opportunities found for this sport right now.<div class="meta" style="margin-top:8px">${esc(d.note||"Try another sport later.")}</div></div>`;return;}
- $("results").innerHTML=items.map(x=>`<article class="result"><div class="resulthead"><div><div class="event">${esc(x.event)}</div><div class="meta">${esc(x.market)} · ${esc(x.sport)} ${x.commence_time?"· "+esc(new Date(x.commence_time).toLocaleString()):""}</div></div><div class="tag">${Number(x.profit_percent).toFixed(2)}% theoretical profit</div></div><table class="legs"><thead><tr><th>Outcome</th><th>Bookmaker</th><th>Odds</th><th>Stake</th></tr></thead><tbody>${x.legs.map(l=>`<tr><td>${esc(l.outcome)}</td><td>${esc(l.bookmaker)}</td><td>${Number(l.odds).toFixed(2)}</td><td>${money(l.stake)}</td></tr>`).join("")}</tbody></table><div class="meta" style="display:flex;justify-content:space-between;gap:10px;margin-top:12px"><span>Total stake: ${money(x.total_stake)}</span><span>Return: ${money(x.guaranteed_return)}</span><b style="color:#7ce9bd">Profit: ${money(x.guaranteed_profit)}</b></div></article>`).join("");
+const $ = id => document.getElementById(id);
+
+const money = n => new Intl.NumberFormat("en-NG", {
+  style:"currency",
+  currency:"NGN",
+  maximumFractionDigits:2
+}).format(n);
+
+const bookmakerNames = {
+  bangbet_ng:"Bangbet",
+  betway_ng:"Betway",
+  footballcom_ng:"Football.com",
+  fortebet_ng:"Fortebet",
+  livescore_bet_ng:"LiveScore Bet",
+  mozzartbet_ng:"MozzartBet",
+  msport_ng:"MSport",
+  naijabet_ng:"NaijaBet",
+  nairabet_ng:"NairaBet"
+};
+
+function localDate() {
+  const now = new Date();
+  const local = new Date(now.getTime() - now.getTimezoneOffset()*60000);
+  return local.toISOString().slice(0,10);
 }
-$("scan").addEventListener("click",async()=>{const btn=$("scan");btn.disabled=true;btn.textContent="Scanning…";$("results").textContent="Fetching Nigeria odds…";try{const q=new URLSearchParams({sport:$("sport").value,stake:$("stake").value});const r=await fetch("/api/scan?"+q);const d=await r.json();if(!r.ok)throw new Error(d.error||"Scan failed");render(d);}catch(e){$("results").innerHTML=`<div class="empty error">${esc(e.message)}</div>`;}finally{btn.disabled=false;btn.textContent="Scan odds";}});
+
+$("date").value = localDate();
+
+async function status() {
+  try {
+    const r = await fetch("/api/status");
+    const d = await r.json();
+    $("connection").textContent = d.connected
+      ? "● Provider connected"
+      : "● Provider key required";
+    $("connection").style.color = d.connected
+      ? "#7ce9bd"
+      : "#ffcc8a";
+  } catch {
+    $("connection").textContent = "● Server unavailable";
+  }
+}
+
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;",
+    "<":"&lt;",
+    ">":"&gt;",
+    '"':"&quot;",
+    "'":"&#39;"
+  }[c]));
+}
+
+function render(d) {
+  $("events").textContent = d.checked_events ?? 0;
+  $("verified").textContent = (d.verified_bookmakers || []).length;
+  $("count").textContent = (d.opportunities || []).length;
+
+  const verified = d.verified_bookmakers || [];
+
+  $("books").innerHTML = Object.entries(bookmakerNames).map(([key,name]) => `
+    <span class="chip ${verified.includes(key) ? "on" : ""}">
+      ${name} ${verified.includes(key) ? "✓" : "—"}
+    </span>
+  `).join("");
+
+  $("updated").textContent =
+    "Fetched " + new Date(d.fetched_at).toLocaleTimeString() +
+    " · " + (d.pages_checked || 0) + " pages checked";
+
+  const items = d.opportunities || [];
+
+  if (!items.length) {
+    $("results").innerHTML = `
+      <div class="empty">
+        No verified arbitrage opportunities found for this search.
+        <div class="meta" style="margin-top:8px">
+          ${esc(d.note || "Try another date, match or sport.")}
+        </div>
+        ${d.more_pages_available ? '<div class="meta">More provider pages may be available. Try narrowing your search.</div>' : ""}
+      </div>`;
+    return;
+  }
+
+  $("results").innerHTML = items.map(x => `
+    <article class="result">
+      <div class="resulthead">
+        <div>
+          <div class="event">${esc(x.event)}</div>
+          <div class="meta">
+            ${esc(x.market)} · ${esc(x.sport)}
+            ${x.commence_time ? " · " + esc(new Date(x.commence_time).toLocaleString()) : ""}
+          </div>
+        </div>
+        <div class="tag">${Number(x.profit_percent).toFixed(2)}% theoretical profit</div>
+      </div>
+
+      <table class="legs">
+        <thead>
+          <tr>
+            <th>Outcome</th>
+            <th>Bookmaker</th>
+            <th>Odds</th>
+            <th>Stake</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${x.legs.map(l => `
+            <tr>
+              <td>${esc(l.outcome)}</td>
+              <td>${esc(bookmakerNames[l.bookmaker] || l.bookmaker)}</td>
+              <td>${Number(l.odds).toFixed(2)}</td>
+              <td>${money(l.stake)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+
+      <div class="meta" style="display:flex;justify-content:space-between;gap:10px;margin-top:12px">
+        <span>Total stake: ${money(x.total_stake)}</span>
+        <span>Return: ${money(x.guaranteed_return)}</span>
+        <b style="color:#7ce9bd">Profit: ${money(x.guaranteed_profit)}</b>
+      </div>
+    </article>
+  `).join("");
+}
+
+$("scan").addEventListener("click", async () => {
+  const btn = $("scan");
+  btn.disabled = true;
+  btn.textContent = "Scanning…";
+  $("results").textContent = "Fetching odds for your selected date…";
+
+  try {
+    const q = new URLSearchParams({
+      sport: $("sport").value,
+      date: $("date").value,
+      stake: $("stake").value,
+      match: $("match").value.trim()
+    });
+
+    const r = await fetch("/api/scan?" + q);
+    const d = await r.json();
+
+    if (!r.ok) throw new Error(d.error || "Scan failed");
+
+    render(d);
+  } catch (e) {
+    $("results").innerHTML =
+      `<div class="empty error">${esc(e.message)}</div>`;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "Scan odds";
+  }
+});
+
 status();
-</script></body></html>
+</script>
+</body>
+</html>
