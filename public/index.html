@@ -839,7 +839,11 @@ const matches = allFixtures[currentSport].filter(match => {
     .addEventListener("click", loadFixtures);
 
   searchBox.addEventListener("input", render);
-
+document.getElementById("se-date-filter").addEventListener("change", render);
+document.getElementById("se-date-clear").addEventListener("click", () => {
+  document.getElementById("se-date-filter").value = "";
+  render();
+});
   loadFixtures();
 })();
 </script>
