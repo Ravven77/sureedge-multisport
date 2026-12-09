@@ -500,42 +500,83 @@ status();
 }).join("");
 
 fixturesBox.querySelectorAll(".se-match").forEach((card, index) => {
-  card.addEventListener("click", () => {
-    const match = matches[index];
-    const kickoff = match.commence_time
-  ? new Date(match.commence_time).toLocaleString()
-  : "Unavailable";
+  
+card.addEventListener("click", async () => {
+  const match = matches[index];
 
-fixturesBox.innerHTML = `
-  <div class="se-match">
-    <button id="se-back">← Back to matches</button>
+  const kickoff = match.commence_time
+    ? new Date(match.commence_time).toLocaleString()
+    : "Unavailable";
 
-    <h2 style="margin-top:20px">
-      ${safe(match.home_team)} vs ${safe(match.away_team)}
-    </h2>
+  fixturesBox.innerHTML = `
+    <div class="se-match">
+      <button id="se-back">← Back to matches</button>
 
-    <small>${safe(match.competition_key || "Competition")}</small>
-    <p>Kickoff: ${safe(kickoff)}</p>
-    <p>Sport: ${currentSport === "soccer" ? "Football" : "Basketball"}</p>
+      <h2 style="margin-top:20px">
+        ${safe(match.home_team)} vs ${safe(match.away_team)}
+      </h2>
 
-    <hr>
+      <small>${safe(match.competition_key || "Competition")}</small>
+      <p>Kickoff: ${safe(kickoff)}</p>
+      <p>Sport: ${currentSport === "soccer" ? "Football" : "Basketball"}</p>
 
-    <h3>Match Predictions</h3>
-    <p>1X2: Awaiting odds data</p>
-    <p>Top 3 Correct Scores: Awaiting match data</p>
-    <p>Over / Under: Awaiting market data</p>
-    <p>BTTS / Double Chance: Awaiting market data</p>
+      <hr>
+      <h3>Match Predictions</h3>
+      <p>Predictions will appear when sufficient data is available.</p>
 
-    <hr>
+      <hr>
+      <h3>Bookmaker Odds</h3>
+      <div id="se-odds">Loading bookmaker odds...</div>
+    </div>
+  `;
 
-    <h3>Bookmaker Odds</h3>
-    <p>Connecting bookmaker markets next.</p>
+  document.getElementById("se-back").addEventListener("click", render);
 
-    <small>Predictions will only appear when supported data is available.</small>
-  </div>
-`;
+  try {
+    const response = await fetch(
+      `/api/predictions/event/${encodeURIComponent(match.id)}/odds`
+    );
 
-document.getElementById("se-back").addEventListener("click", render);
+    const result = await response.json();
+
+    if (!response.ok) {
+      throw new Error(result.error || "Could not load bookmaker odds.");
+    }
+
+    const event = result.odds;
+    const bookmakers = event.bookmakers || [];
+
+    const oddsHTML = bookmakers.map(bookmaker => {
+      const markets = (bookmaker.markets || []).map(market => `
+        <div style="margin:12px 0">
+          <strong>${safe(market.key)}</strong>
+          ${(market.outcomes || []).map(outcome => `
+            <p>
+              ${safe(outcome.name)}:
+              <strong>${safe(String(outcome.price))}</strong>
+            </p>
+          `).join("")}
+        </div>
+      `).join("");
+
+      return `
+        <div style="padding:12px;margin:10px 0;
+          background:#202b3a;border-radius:10px">
+          <strong>${safe(bookmaker.title || bookmaker.key)}</strong>
+          ${markets || "<p>No markets available</p>"}
+        </div>
+      `;
+    }).join("");
+
+    document.getElementById("se-odds").innerHTML =
+      oddsHTML || "No bookmaker odds available for this match.";
+
+  } catch (error) {
+    document.getElementById("se-odds").textContent =
+      error.message || "Unable to load bookmaker odds.";
+  }
+});
+
   });
 });
   }
