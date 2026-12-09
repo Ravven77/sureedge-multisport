@@ -502,12 +502,40 @@ status();
 fixturesBox.querySelectorAll(".se-match").forEach((card, index) => {
   card.addEventListener("click", () => {
     const match = matches[index];
-    alert(
-      match.home_team + " vs " + match.away_team +
-      "\n\nCompetition: " + (match.competition_key || "N/A") +
-      "\nKickoff: " + (match.commence_time || "N/A") +
-      "\n\nDetailed predictions are coming next."
-    );
+    const kickoff = match.commence_time
+  ? new Date(match.commence_time).toLocaleString()
+  : "Unavailable";
+
+fixturesBox.innerHTML = `
+  <div class="se-match">
+    <button id="se-back">← Back to matches</button>
+
+    <h2 style="margin-top:20px">
+      ${safe(match.home_team)} vs ${safe(match.away_team)}
+    </h2>
+
+    <small>${safe(match.competition_key || "Competition")}</small>
+    <p>Kickoff: ${safe(kickoff)}</p>
+    <p>Sport: ${currentSport === "soccer" ? "Football" : "Basketball"}</p>
+
+    <hr>
+
+    <h3>Match Predictions</h3>
+    <p>1X2: Awaiting odds data</p>
+    <p>Top 3 Correct Scores: Awaiting match data</p>
+    <p>Over / Under: Awaiting market data</p>
+    <p>BTTS / Double Chance: Awaiting market data</p>
+
+    <hr>
+
+    <h3>Bookmaker Odds</h3>
+    <p>Connecting bookmaker markets next.</p>
+
+    <small>Predictions will only appear when supported data is available.</small>
+  </div>
+`;
+
+document.getElementById("se-back").addEventListener("click", render);
   });
 });
   }
