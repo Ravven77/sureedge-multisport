@@ -516,7 +516,9 @@ status();
             <p>Sport: ${currentSport === "soccer" ? "Football" : "Basketball"}</p>
             <hr>
             <h3>Match Predictions</h3>
-            <p>Predictions will appear when sufficient data is available.</p>
+            <div id="se-prediction-results">
+  <p>Calculating match predictions...</p>
+</div>
             <hr>
             <h3>Bookmaker Odds</h3>
             <div id="se-odds">Loading bookmaker odds...</div>
@@ -538,7 +540,76 @@ status();
 
           const event = result.odds;
           const bookmakers = event.bookmakers || [];
+          // SUREEDGE ODDS-BASED PREDICTION ENGINE
+          const predictionBox = document.getElementById("se-prediction-results");
 
+          function calculateMarket(marketKey) {
+            const totals = {};
+
+            bookmakers.forEach(bookmaker => {
+              const market = (bookmaker.markets || [])
+                .find(m => m.key === marketKey);
+
+              if (!market || !market.outcomes?.length) return;
+
+              const valid = market.outcomes.filter(o =>
+                Number(o.price) > 1 && Number.isFinite(Number(o.price))
+              );
+
+              const sum = valid.reduce((s, o) => s + 1 / Number(o.price), 0);
+              if (!sum) return;
+
+              valid.forEach(o => {
+                const name = o.name;
+                const probability = (1 / Number(o.price)) / sum;
+
+                if (!totals[name]) totals[name] = {sum: 0, count: 0};
+
+                totals[name].sum += probability;
+                totals[name].count++;
+              });
+            });
+
+            return Object.entries(totals)
+              .map(([name, data]) => ({
+                name,
+                probability: data.sum / data.count
+              }))
+              .sort((a, b) => b.probability - a.probability);
+          }
+
+          const correctScores = calculateMarket("correct_score").slice(0, 3);
+          const matchWinner = calculateMarket("h2h");
+          const goalMarkets = calculateMarket("over_under");
+          const bttsMarkets = calculateMarket("btts");
+
+          if (predictionBox) {
+            predictionBox.innerHTML = `
+              <h3>Top 3 Correct Score Estimates</h3>
+              ${correctScores.length ? correctScores.map(p => `
+                <p><strong>${safe(p.name)}</strong> —
+                ${(p.probability * 100).toFixed(1)}%</p>
+              `).join("") : "<p>Correct-score odds unavailable.</p>"}
+
+              <h3>Match Winner Estimates</h3>
+              ${matchWinner.length ? matchWinner.map(p => `
+                <p>${safe(p.name)} —
+                ${(p.probability * 100).toFixed(1)}%</p>
+              `).join("") : "<p>Winner odds unavailable.</p>"}
+
+              <h3>Goals Market</h3>
+              ${goalMarkets.filter(p => /over 2.5|under 2.5/i.test(p.name))
+                .map(p => `<p>${safe(p.name)} — ${(p.probability * 100).toFixed(1)}%</p>`)
+                .join("") || "<p>Goals odds unavailable.</p>"}
+
+              <h3>Both Teams To Score</h3>
+              ${bttsMarkets.map(p => `
+                <p>${safe(p.name)} — ${(p.probability * 100).toFixed(1)}%</p>
+              `).join("") || "<p>BTTS odds unavailable.</p>"}
+
+              <small>Estimates derived from available bookmaker odds, with bookmaker margin removed. They are not guaranteed outcomes.</small>
+            `;
+          }
           const oddsHTML = bookmakers.map(bookmaker => {
             const markets = (bookmaker.markets || []).map(market => `
               <div style="margin:12px 0">
