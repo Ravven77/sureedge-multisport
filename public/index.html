@@ -481,22 +481,35 @@ status();
       return;
     }
 
-    fixturesBox.innerHTML = matches.map(match => {
-      const kickoff = match.commence_time
-        ? new Date(match.commence_time).toLocaleString()
-        : "Kickoff time unavailable";
+    fixturesBox.innerHTML = matches.map((match, index) => {
+  const kickoff = match.commence_time
+    ? new Date(match.commence_time).toLocaleString()
+    : "Kickoff time unavailable";
 
-      return `
-        <article class="se-match">
-          <strong>${safe(match.home_team)} vs ${safe(match.away_team)}</strong>
-          <small>${safe(match.competition_key || match.sport_title || "Competition")}</small>
-          <small>Kickoff: ${safe(kickoff)}</small>
-          <div class="se-market-note">
-            Fixture available · Betting markets and predictions are being connected.
-          </div>
-        </article>
-      `;
-    }).join("");
+  return `
+    <article class="se-match" data-match-index="${index}"
+      style="cursor:pointer">
+      <strong>${safe(match.home_team)} vs ${safe(match.away_team)}</strong>
+      <small>${safe(match.competition_key || match.sport_title || "Competition")}</small>
+      <small>Kickoff: ${safe(kickoff)}</small>
+      <div class="se-market-note">
+        Tap to view match details →
+      </div>
+    </article>
+  `;
+}).join("");
+
+fixturesBox.querySelectorAll(".se-match").forEach((card, index) => {
+  card.addEventListener("click", () => {
+    const match = matches[index];
+    alert(
+      match.home_team + " vs " + match.away_team +
+      "\n\nCompetition: " + (match.competition_key || "N/A") +
+      "\nKickoff: " + (match.commence_time || "N/A") +
+      "\n\nDetailed predictions are coming next."
+    );
+  });
+});
   }
 
   async function loadFixtures(){
