@@ -7,7 +7,12 @@ dotenv.config();
 const app = express();
 app.use(express.json());
 app.use(express.static("public"));
-
+app.get("/api/config", (_req, res) => {
+  res.json({
+    supabaseUrl: process.env.SUPABASE_URL || "",
+    supabaseKey: process.env.SUPABASE_PUBLISHABLE_KEY || ""
+  });
+});
 const PORT = process.env.PORT || 3000;
 const ODDSRELAY_KEY = process.env.ODDSRELAY_KEY || "";
 const BASE = "https://api.oddsrelay.io";
