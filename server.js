@@ -440,6 +440,29 @@ app.get("/api/predictions/markets", async (_req, res) => {
   }
 });
 
+// SUREEDGE FOOTBALL & BASKETBALL FIXTURES
+app.get("/api/predictions/events", async (_req, res) => {
+  try {
+    const [football, basketball] = await Promise.all([
+      oddsRelay("/v2/events?region=ng&sport=soccer"),
+      oddsRelay("/v2/events?region=ng&sport=basketball")
+    ]);
+
+    res.json({
+      region: "ng",
+      sports: {
+        soccer: football,
+        basketball: basketball
+      },
+      fetched_at: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(502).json({
+      error: error.message
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(
     `Multi-sport arbitrage dashboard running on port ${PORT}`
