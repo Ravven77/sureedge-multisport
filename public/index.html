@@ -279,5 +279,138 @@ $("scan").addEventListener("click", async () => {
 
 status();
 </script>
+  
+<!-- SUREEDGE LOGIN AND REGISTRATION -->
+<style>
+  #se-account-btn {
+    position: fixed; right: 16px; top: 16px; z-index: 9998;
+    background: #16a34a; color: white; border: 0;
+    padding: 11px 17px; border-radius: 9px; font-weight: bold;
+  }
+  #se-auth-panel {
+    display: none; position: fixed; z-index: 9999;
+    top: 65px; right: 12px; width: min(340px, calc(100vw - 24px));
+    background: #151c2b; color: white; padding: 20px;
+    border: 1px solid #344158; border-radius: 14px;
+    box-shadow: 0 10px 35px #0009; box-sizing: border-box;
+  }
+  #se-auth-panel input {
+    display: block; width: 100%; box-sizing: border-box;
+    padding: 12px; margin: 10px 0; border-radius: 7px;
+    border: 1px solid #526078; background: #0c1320; color: white;
+  }
+  #se-auth-panel button {
+    padding: 11px; border: 0; border-radius: 7px;
+    margin: 5px 3px 5px 0; font-weight: bold;
+  }
+  #se-auth-panel .se-primary { background: #16a34a; color: white; }
+  #se-auth-panel .se-secondary { background: #344158; color: white; }
+  #se-auth-message { font-size: 13px; line-height: 1.5; }
+</style>
+
+<button id="se-account-btn" type="button">Login / Register</button>
+
+<div id="se-auth-panel">
+  <h2 style="margin-top:0">SureEdge Account</h2>
+  <p id="se-auth-status">Login or create your free account.</p>
+
+  <div id="se-auth-form">
+    <input id="se-auth-email" type="email" placeholder="Email address">
+    <input id="se-auth-password" type="password" placeholder="Password (minimum 6 characters)">
+    <button class="se-primary" id="se-login" type="button">Login</button>
+    <button class="se-secondary" id="se-register" type="button">Register</button>
+  </div>
+
+  <button class="se-secondary" id="se-logout" type="button" style="display:none">Logout</button>
+  <button class="se-secondary" id="se-close" type="button">Close</button>
+  <p id="se-auth-message"></p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+(async function () {
+  const panel = document.getElementById("se-auth-panel");
+  const message = document.getElementById("se-auth-message");
+  const status = document.getElementById("se-auth-status");
+  const form = document.getElementById("se-auth-form");
+  const logout = document.getElementById("se-logout");
+
+  document.getElementById("se-account-btn").onclick = () => {
+    panel.style.display = panel.style.display === "block" ? "none" : "block";
+  };
+  document.getElementById("se-close").onclick = () => panel.style.display = "none";
+
+  try {
+    const response = await fetch("/api/config");
+    const config = await response.json();
+
+    if (!config.supabaseUrl || !config.supabaseKey || !window.supabase) {
+      throw new Error("Account service is not configured. Please try again later.");
+    }
+
+    const client = window.supabase.createClient(
+      config.supabaseUrl,
+      config.supabaseKey
+    );
+
+    async function refreshAccount() {
+      const { data } = await client.auth.getSession();
+      const user = data.session?.user;
+
+      if (user) {
+        status.textContent = "Logged in as " + user.email;
+        form.style.display = "none";
+        logout.style.display = "inline-block";
+        document.getElementById("se-account-btn").textContent = "My Account";
+      } else {
+        status.textContent = "Login or create your free account.";
+        form.style.display = "block";
+        logout.style.display = "none";
+        document.getElementById("se-account-btn").textContent = "Login / Register";
+      }
+    }
+
+    document.getElementById("se-register").onclick = async () => {
+      message.textContent = "Creating your account...";
+      const email = document.getElementById("se-auth-email").value.trim();
+      const password = document.getElementById("se-auth-password").value;
+
+      const { data, error } = await client.auth.signUp({ email, password });
+      if (error) {
+        message.textContent = error.message;
+      } else if (data.session) {
+        message.textContent = "Account created successfully!";
+      } else {
+        message.textContent = "Registration received. Check your email to confirm your account.";
+      }
+      await refreshAccount();
+    };
+
+    document.getElementById("se-login").onclick = async () => {
+      message.textContent = "Logging in...";
+      const email = document.getElementById("se-auth-email").value.trim();
+      const password = document.getElementById("se-auth-password").value;
+
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      message.textContent = error ? error.message : "Login successful!";
+      await refreshAccount();
+    };
+
+    logout.onclick = async () => {
+      const { error } = await client.auth.signOut();
+      message.textContent = error ? error.message : "You have logged out.";
+      await refreshAccount();
+    };
+
+    client.auth.onAuthStateChange(() => refreshAccount());
+    await refreshAccount();
+
+  } catch (error) {
+    message.textContent = error.message;
+  }
+})();
+</script>
+<!-- END SUREEDGE LOGIN -->
+
 </body>
 </html>
