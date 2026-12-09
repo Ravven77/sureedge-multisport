@@ -422,6 +422,24 @@ app.get("/api/scan", async (req, res) => {
   }
 });
 
+// SUREEDGE PREDICTIONS MARKET DISCOVERY
+app.get("/api/predictions/markets", async (_req, res) => {
+  try {
+    const data = await oddsRelay("/v2/sports?region=ng");
+
+    res.json({
+      region: "ng",
+      sports: ["soccer", "basketball"],
+      available_markets: data,
+      fetched_at: new Date().toISOString()
+    });
+  } catch (error) {
+    res.status(502).json({
+      error: error.message
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(
     `Multi-sport arbitrage dashboard running on port ${PORT}`
