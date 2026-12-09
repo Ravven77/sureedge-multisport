@@ -540,95 +540,223 @@ status();
 
           const event = result.odds;
           const bookmakers = event.bookmakers || [];
-          // SUREEDGE ODDS-BASED PREDICTION ENGINE
+         
+          // SUREEDGE MULTI-SPORT PREDICTION ENGINE
           const predictionBox = document.getElementById("se-prediction-results");
 
-          function calculateMarket(marketKey) {
-            const totals = {};
+          function getMarkets(keyPart) {
+            return bookmakers.flatMap(bookmaker =>
+              (bookmaker.markets || [])
+                .filter(m => m.key.toLowerCase().includes(keyPart))
+                .map(m => ({ bookmaker, market: m }))
+            );
+          }
 
-            bookmakers.forEach(bookmaker => {
-              const market = (bookmaker.markets || [])
-                .find(m => m.key === marketKey);
+          function averageOdds(items, name) {
+            const prices = [];
 
-              if (!market || !market.outcomes?.length) return;
-
-              const valid = market.outcomes.filter(o =>
-                Number(o.price) > 1 && Number.isFinite(Number(o.price))
-              );
-
-              const sum = valid.reduce((s, o) => s + 1 / Number(o.price), 0);
-              if (!sum) return;
-
-              valid.forEach(o => {
-                const name = o.name;
-                const probability = (1 / Number(o.price)) / sum;
-
-                if (!totals[name]) totals[name] = {sum: 0, count: 0};
-
-                totals[name].sum += probability;
-                totals[name].count++;
+            items.forEach(({market}) => {
+              (market.outcomes || []).forEach(outcome => {
+                if (outcome.name.toLowerCase() === name.toLowerCase()) {
+                  const price = Number(outcome.price);
+                  if (price > 1 && Number.isFinite(price)) prices.push(price);
+                }
               });
             });
 
-            return Object.entries(totals)
-              .map(([name, data]) => ({
-                name,
-                probability: data.sum / data.count
-              }))
-              .sort((a, b) => b.probability - a.probability);
+            return prices.length
+              ? prices.reduce((a,b) => a+b,0) / prices.length
+              : null;
           }
 
-          const correctScores = calculateMarket("correct_score").slice(0, 3);
-          const matchWinner = calculateMarket("h2h");
-          const goalMarkets = calculateMarket("over_under");
-          const bttsMarkets = calculateMarket("btts");
+          function implied(odds) {
+            return odds ? (100 / odds).toFixed(1) + "%" : "Unavailable";
+          }
+
+          function predictionRow(label, value) {
+            return `<p style="margin:8px 0">${safe(label)}: <strong>${safe(value)}</strong></p>`;
+          }
+
+          function winnerPredictions() {
+            const results = {home:[], draw:[], away:[]};
+
+            bookmakers.forEach(bookmaker => {
+              const market = (bookmaker.markets || []).find(m => m.key === "h2h");
+              if (!market) return;
+
+              const home = String(event.home_team || "").toLowerCase();
+              const away = String(event.away_team || "").toLowerCase();
+              const found = {};
+
+              (market.outcomes || []).forEach(outcome => {
+                const name = outcome.name.toLowerCase();
+                const price = Number(outcome.price);
+                if (!(price > 1)) return;
+
+                if (name === "draw") found.draw = 1 / price;
+                else if (name.includes("draw")) return;
+                else if (home.split(/\s+/).filter(w => w.length > 2 && name.includes(w)).length >= 1)
+                  found.home = 1 / price;
+                else if (away.split(/\s+/).filter(w => w.length > 2 && name.includes(w)).length >= 1)
+                  found.away = 1 / price;
+              });
+
+              const total = Object.values(found).reduce((a,b) => a+b,0);
+              if (total > 0) {
+                Object.keys(found).forEach(side => results[side].push(found[side] / total));
+              }
+            });
+
+            const average = side => results[side].length
+              ? (results[side].reduce((a,b) => a+b,0) / results[side].length * 100).toFixed(1) + "%"
+              : "Unavailable";
+
+            return [
+              [event.home_team, average("home")],
+              ["Draw", average("draw")],
+              [event.away_team, average("away")]
+            ];
+          }
+
+          function totalPrediction(line) {
+            const values = {over:[], under:[]};
+
+            bookmakers.forEach(bookmaker => {
+              const market = (bookmaker.markets || []).find(m =>
+                ["over_under","totals"].includes(m.key)
+              );
+              if (!market) return;
+
+              let over, under;
+              (market.outcomes || []).forEach(o => {
+                const name = o.name.toLowerCase();
+                const price = Number(o.price);
+                if (!(price > 1)) return;
+
+                if (name.includes("over") && name.includes(line)) over = 1 / price;
+                if (name.includes("under") && name.includes(line)) under = 1 / price;
+              });
+
+              if (over && under) {
+                const sum = over + under;
+                values.over.push(over / sum);
+                values.under.push(under / sum);
+              }
+            });
+
+            const avg = side => values[side].length
+              ? (values[side].reduce((a,b) => a+b,0) / values[side].length * 100).toFixed(1) + "%"
+              : "Unavailable";
+
+            return {over:avg("over"),under:avg("under")};
+          }
+
+          function bestCorrectScore() {
+            const scores = {};
+
+            bookmakers.forEach(bookmaker => {
+              const market = (bookmaker.markets || []).find(m => m.key === "correct_score");
+              if (!market || !market.outcomes?.length) return;
+
+              const valid = market.outcomes.filter(o => Number(o.price) > 1);
+              const total = valid.reduce((sum,o) => sum + 1 / Number(o.price),0);
+              if (!total) return;
+
+              valid.forEach(o => {
+                if (!scores[o.name]) scores[o.name] = [];
+                scores[o.name].push((1 / Number(o.price)) / total);
+              });
+            });
+
+            return Object.entries(scores)
+              .map(([name,values]) => ({
+                name,
+                probability: values.reduce((a,b) => a+b,0) / values.length
+              }))
+              .sort((a,b) => b.probability-a.probability)[0];
+          }
 
           if (predictionBox) {
-            predictionBox.innerHTML = `
-              <h3>Top 3 Correct Score Estimates</h3>
-              ${correctScores.length ? correctScores.map(p => `
-                <p><strong>${safe(p.name)}</strong> —
-                ${(p.probability * 100).toFixed(1)}%</p>
-              `).join("") : "<p>Correct-score odds unavailable.</p>"}
+            if (currentSport === "soccer") {
+              const winner = winnerPredictions();
+              const over15 = totalPrediction("1.5");
+              const over25 = totalPrediction("2.5");
+              const score = bestCorrectScore();
+              const corners = getMarkets("corner");
 
-              <h3>Match Winner Estimates</h3>
-              ${matchWinner.length ? matchWinner.map(p => `
-                <p>${safe(p.name)} —
-                ${(p.probability * 100).toFixed(1)}%</p>
-              `).join("") : "<p>Winner odds unavailable.</p>"}
+              predictionBox.innerHTML = `
+                <h3>Football Predictions</h3>
+                <h4>Match Result (1X2)</h4>
+                ${winner.map(p => predictionRow(p[0],p[1])).join("")}
+                <h4>Over / Under 1.5 Goals</h4>
+                ${predictionRow("Over 1.5",over15.over)}
+                ${predictionRow("Under 1.5",over15.under)}
+                <h4>Over / Under 2.5 Goals</h4>
+                ${predictionRow("Over 2.5",over25.over)}
+                ${predictionRow("Under 2.5",over25.under)}
+                <h4>Best Correct Score Estimate</h4>
+                ${score ? predictionRow(score.name,(score.probability*100).toFixed(1)+"%") : "<p>Correct-score odds unavailable.</p>"}
+                <h4>Corners</h4>
+                ${corners.length ? "<p>Corner markets are available in bookmaker odds below.</p>" : "<p>Corner odds unavailable from current bookmakers.</p>"}
+              `;
+            } else {
+              const winner = winnerPredictions();
+              const totals = getMarkets("over_under").concat(getMarkets("totals"));
+              const spreads = getMarkets("spread");
+              const quarters = getMarkets("quarter");
+              const playerProps = getMarkets("player");
 
-              <h3>Goals Market</h3>
-              ${goalMarkets.filter(p => /over 2.5|under 2.5/i.test(p.name))
-                .map(p => `<p>${safe(p.name)} — ${(p.probability * 100).toFixed(1)}%</p>`)
-                .join("") || "<p>Goals odds unavailable.</p>"}
+              predictionBox.innerHTML = `
+                <h3>Basketball Predictions</h3>
+                <h4>Match Winner</h4>
+                ${winner.map(p => predictionRow(p[0],p[1])).join("")}
+                <h4>Total Points</h4>
+                ${totals.length ? "<p>Available total-points markets are shown in bookmaker odds below.</p>" : "<p>Total-points odds unavailable.</p>"}
+                <h4>Handicap / Spread</h4>
+                ${spreads.length ? "<p>Spread markets are available in bookmaker odds below.</p>" : "<p>Spread odds unavailable.</p>"}
+                <h4>Quarter Markets</h4>
+                ${quarters.length ? "<p>Quarter markets are available in bookmaker odds below.</p>" : "<p>Quarter odds unavailable.</p>"}
+                <h4>Player Props</h4>
+                ${playerProps.length ? "<p>Player prop markets are available in bookmaker odds below.</p>" : "<p>Player props unavailable.</p>"}
+              `;
+            }
 
-              <h3>Both Teams To Score</h3>
-              ${bttsMarkets.map(p => `
-                <p>${safe(p.name)} — ${(p.probability * 100).toFixed(1)}%</p>
-              `).join("") || "<p>BTTS odds unavailable.</p>"}
-
-              <small>Estimates derived from available bookmaker odds, with bookmaker margin removed. They are not guaranteed outcomes.</small>
+            predictionBox.innerHTML += `
+              <small>Probability estimates are calculated from available bookmaker prices. They are not guarantees.</small>
             `;
           }
-          const oddsHTML = bookmakers.map(bookmaker => {
-            const markets = (bookmaker.markets || []).map(market => `
-              <div style="margin:12px 0">
-                <strong>${safe(market.key)}</strong>
-                ${(market.outcomes || []).map(outcome => `
-                  <p>${safe(outcome.name)}:
-                    <strong>${safe(String(outcome.price))}</strong>
-                  </p>
-                `).join("")}
-              </div>
-            `).join("");
 
-            return `
-              <div style="padding:12px;margin:10px 0;background:#202b3a;border-radius:10px">
-                <strong>${safe(bookmaker.title || bookmaker.key)}</strong>
-                ${markets || "<p>No markets available</p>"}
-              </div>
-            `;
-          }).join("");
+          // COMPACT BOOKMAKER ODDS TABLE
+          const oddsRows = bookmakers.flatMap(bookmaker =>
+            (bookmaker.markets || []).flatMap(market =>
+              (market.outcomes || []).map(outcome => `
+                <tr>
+                  <td>${safe(bookmaker.title || bookmaker.key)}</td>
+                  <td>${safe(market.key)}</td>
+                  <td>${safe(outcome.name)}</td>
+                  <td><strong>${safe(String(outcome.price))}</strong></td>
+                </tr>
+              `)
+            )
+          ).join("");
+
+          const oddsHTML = `
+            <div style="overflow-x:auto;width:100%">
+              <table style="width:100%;min-width:520px;border-collapse:collapse;font-size:13px;text-align:left">
+                <thead>
+                  <tr style="background:#263747">
+                    <th style="padding:12px">Bookmaker</th>
+                    <th style="padding:12px">Market</th>
+                    <th style="padding:12px">Selection</th>
+                    <th style="padding:12px">Odds</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${oddsRows || '<tr><td colspan="4" style="padding:12px">No bookmaker odds available.</td></tr>'}
+                </tbody>
+              </table>
+            </div>
+          `;
 
           document.getElementById("se-odds").innerHTML =
             oddsHTML || "No bookmaker odds available for this match.";
