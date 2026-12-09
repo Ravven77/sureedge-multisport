@@ -341,7 +341,12 @@ status();
   document.getElementById("se-close").onclick = () => panel.style.display = "none";
 
   try {
-    const response = await fetch("/api/config");
+    const selectedDate = document.getElementById("se-date-filter").value;
+const url = selectedDate
+  ? "/api/predictions/events?date=" + encodeURIComponent(selectedDate)
+  : "/api/predictions/events";
+
+const response = await fetch(url);
     const config = await response.json();
 
     if (!config.supabaseUrl || !config.supabaseKey || !window.supabase) {
@@ -839,15 +844,17 @@ const matches = allFixtures[currentSport].filter(match => {
     .addEventListener("click", loadFixtures);
 
   searchBox.addEventListener("input", render);
-document.getElementById("se-date-filter").addEventListener("change", render);
+
+document.getElementById("se-date-filter").addEventListener("change", loadFixtures);
+
 document.getElementById("se-date-clear").addEventListener("click", () => {
   document.getElementById("se-date-filter").value = "";
-  render();
-});
   loadFixtures();
+});
+
+loadFixtures();
 })();
 </script>
-
 <!-- END SUREEDGE PREDICTIONS CENTRE -->
 
 </body>
