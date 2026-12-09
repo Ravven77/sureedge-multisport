@@ -167,7 +167,7 @@ function buildOpportunities(events, totalStake) {
 
         for (const outcome of arr(market.outcomes)) {
           const label = String(
-            outcome.name || outcome.label || outcome.outcome || ""
+            outcome.side || outcome.name || outcome.label || outcome.outcome || ""
           );
 
           const price = Number(outcome.price ?? outcome.odds);
@@ -195,7 +195,7 @@ function buildOpportunities(events, totalStake) {
 
       for (const outcome of arr(market.outcomes)) {
         const label = String(
-          outcome.name || outcome.label || outcome.outcome || ""
+          outcome.side || outcome.name || outcome.label || outcome.outcome || ""
         );
 
         if (!label) continue;
