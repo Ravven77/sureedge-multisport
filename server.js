@@ -504,7 +504,7 @@ app.get("/api/predictions/events", async (req, res) => {
 
         cursor = result.meta?.next_cursor || null;
 
-        if (!date) break;
+        
 
       } while (
         cursor &&
