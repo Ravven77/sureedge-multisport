@@ -941,7 +941,138 @@ const matchDate = kickoff
       });
     });
   }
+  // SUREEDGE DAILY BEST PICKS ENGINE
 
+  async function loadBestPicks() {
+    const list = document.getElementById("se-picks-list");
+    const status = document.getElementById("se-picks-status");
+    const fixturesCount = document.getElementById("se-picks-fixtures");
+    const picksCount = document.getElementById("se-picks-count");
+    const sportsCount = document.getElementById("se-picks-sports");
+
+    if (!list) return;
+
+    status.textContent = "Analysing bookmaker odds...";
+    list.innerHTML = '<div class="empty">Scanning available fixtures...</div>';
+
+    let analysed = 0;
+    const picks = [];
+    const sportsFound = new Set();
+
+    for (const sport of ["soccer", "basketball"]) {
+      const fixtures = allFixtures[sport] || [];
+
+      for (const match of fixtures.slice(0, 15)) {
+        try {
+          const response = await fetch(
+            `/api/predictions/event/${encodeURIComponent(match.id)}/odds`
+          );
+
+          if (!response.ok) continue;
+
+          const result = await response.json();
+          const event = result.odds;
+          if (!event) continue;
+
+          const bookmakers = event.bookmakers || [];
+          const probabilities = {};
+
+          bookmakers.forEach(bookmaker => {
+            const market = (bookmaker.markets || []).find(m =>
+              ["h2h", "moneyline"].includes(m.key)
+            );
+
+            if (!market || !market.outcomes) return;
+
+            const valid = market.outcomes.filter(o =>
+              Number(o.price) > 1
+            );
+
+            if (valid.length < 2) return;
+
+            const total = valid.reduce(
+              (sum, o) => sum + 1 / Number(o.price), 0
+            );
+
+            valid.forEach(outcome => {
+              const probability = (1 / Number(outcome.price)) / total;
+
+              if (!probabilities[outcome.name]) {
+                probabilities[outcome.name] = [];
+              }
+
+              probabilities[outcome.name].push(probability);
+            });
+          });
+
+          analysed++;
+
+          Object.entries(probabilities).forEach(([selection, values]) => {
+            if (!values.length) return;
+
+            const probability =
+              values.reduce((sum, value) => sum + value, 0) / values.length;
+
+            const averageOdds =
+              1 / probability;
+
+            picks.push({
+              sport,
+              match: `${event.home_team} vs ${event.away_team}`,
+              selection,
+              probability,
+              odds: averageOdds,
+              bookmakers: values.length
+            });
+
+            sportsFound.add(sport);
+          });
+
+        } catch (error) {
+          console.warn("Best Picks fixture skipped:", error);
+        }
+      }
+    }
+
+    picks.sort((a, b) => b.probability - a.probability);
+
+    const bestPicks = picks.slice(0, 10);
+
+    fixturesCount.textContent = analysed;
+    picksCount.textContent = bestPicks.length;
+    sportsCount.textContent = sportsFound.size;
+
+    status.textContent = "Analysis complete";
+
+    if (!bestPicks.length) {
+      list.innerHTML =
+        '<div class="empty">No suitable bookmaker odds were available. Try refreshing later.</div>';
+      return;
+    }
+
+    list.innerHTML = bestPicks.map((pick, index) => `
+      <div class="stat" style="margin-bottom:12px">
+        <strong>#${index + 1} ${safe(pick.match)}</strong>
+        <p>${safe(pick.sport === "soccer" ? "Football" : "Basketball")}</p>
+        <p>Selection: <strong>${safe(pick.selection)}</strong></p>
+        <p>Consensus implied probability:
+          <strong>${(pick.probability * 100).toFixed(1)}%</strong>
+        </p>
+        <p>Average odds: <strong>${pick.odds.toFixed(2)}</strong></p>
+        <small>Based on ${pick.bookmakers} bookmaker prices</small>
+      </div>
+    `).join("");
+  }
+
+  const picksRefresh = document.getElementById("se-picks-refresh");
+
+  if (picksRefresh) {
+    picksRefresh.addEventListener("click", loadBestPicks);
+  }
+
+  document.querySelectorAll('[data-page="picks"]').forEach(button => {
+    button.addEventListener("click", loadBestPicks);
+  });
   async function loadFixtures(){
     fixturesBox.innerHTML = '<div class="empty">Fetching fixtures...</div>';
     countBox.textContent = "Connecting to SureEdge...";
@@ -1001,12 +1132,46 @@ loadFixtures();
 <!-- END SUREEDGE PREDICTIONS CENTRE --><!-- SUREEDGE DAILY BEST PICKS -->
 <section class="panel se-page" id="se-picks">
   <h1>Daily Best Picks</h1>
-  <p class="sub">Your highest-rated football and basketball selections.</p>
-  <div class="empty">
-    Best Picks module coming soon.
-  </div>
-</section>
+  <p class="sub">
+    Your strongest football and basketball selections, ranked using available bookmaker odds.
+  </p>
 
+  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
+    <button type="button" id="se-picks-refresh" class="btn">
+      Refresh Best Picks
+    </button>
+    <span id="se-picks-status" class="meta">
+      Waiting for predictions...
+    </span>
+  </div>
+
+  <div id="se-picks-summary" class="stats">
+    <div class="stat">
+      <small>FIXTURES ANALYSED</small>
+      <strong id="se-picks-fixtures">0</strong>
+    </div>
+
+    <div class="stat">
+      <small>QUALIFIED PICKS</small>
+      <strong id="se-picks-count">0</strong>
+    </div>
+
+    <div class="stat">
+      <small>SPORTS COVERED</small>
+      <strong id="se-picks-sports">0</strong>
+    </div>
+  </div>
+
+  <div id="se-picks-list" class="empty">
+    Best Picks will appear here when bookmaker odds are analysed.
+  </div>
+
+  <p class="foot">
+    Picks are statistical estimates based on available bookmaker prices.
+    They are not guaranteed outcomes.
+  </p>
+</section>
+<!-- END SUREEDGE DAILY BEST PICKS -->
 <!-- SUREEDGE RESULTS -->
 <section class="panel se-page" id="se-results">
   <h1>Results & Accuracy</h1>
