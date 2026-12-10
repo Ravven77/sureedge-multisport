@@ -440,22 +440,101 @@ app.get("/api/predictions/markets", async (_req, res) => {
   }
 });
 
+
 // SUREEDGE FOOTBALL & BASKETBALL FIXTURES
-app.get("/api/predictions/events", async (_req, res) => {
+app.get("/api/predictions/events", async (req, res) => {
   try {
+    const date = String(req.query.date || "");
+    const window = date ? getDateWindow(date) : null;
+
+    const loadSport = async (sport) => {
+      let cursor = null;
+      let pages = 0;
+      let reachedEnd = false;
+
+      const events = [];
+      const seen = new Set();
+
+      do {
+        const params = new URLSearchParams({
+          region: "ng",
+          sport
+        });
+
+        if (cursor) params.set("cursor", cursor);
+
+        const result = await oddsRelay(
+          `/v2/events?${params.toString()}`
+        );
+
+        pages++;
+
+        const pageEvents = arr(result.data);
+
+        for (const event of pageEvents) {
+          if (!seen.has(event.id)) {
+            seen.add(event.id);
+
+            const kickoff = Date.parse(event.commence_time);
+
+            if (
+              !window ||
+              (
+                Number.isFinite(kickoff) &&
+                kickoff >= Date.parse(window.from) &&
+                kickoff < Date.parse(window.to)
+              )
+            ) {
+              events.push(event);
+            }
+          }
+        }
+
+        const times = pageEvents
+          .map(event => Date.parse(event.commence_time))
+          .filter(Number.isFinite);
+
+        if (
+          window &&
+          times.length &&
+          Math.max(...times) >= Date.parse(window.to)
+        ) {
+          reachedEnd = true;
+        }
+
+        cursor = result.meta?.next_cursor || null;
+
+        if (!date) break;
+
+      } while (
+        cursor &&
+        pages < MAX_PAGES &&
+        !reachedEnd
+      );
+
+      return {
+        meta: { count: events.length },
+        data: events,
+        pages_checked: pages,
+        more_pages_available: Boolean(cursor) && !reachedEnd
+      };
+    };
+
     const [football, basketball] = await Promise.all([
-      oddsRelay("/v2/events?region=ng&sport=soccer"),
-      oddsRelay("/v2/events?region=ng&sport=basketball")
+      loadSport("soccer"),
+      loadSport("basketball")
     ]);
 
     res.json({
       region: "ng",
+      selected_date: date || null,
       sports: {
         soccer: football,
         basketball: basketball
       },
       fetched_at: new Date().toISOString()
     });
+
   } catch (error) {
     res.status(502).json({
       error: error.message
