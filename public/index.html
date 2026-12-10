@@ -499,13 +499,6 @@ const matchDate = kickoff
       day: "2-digit"
     }).format(kickoff)
   : "";
-    ? [
-        kickoff.getFullYear(),
-        String(kickoff.getMonth() + 1).padStart(2, "0"),
-        String(kickoff.getDate()).padStart(2, "0")
-      ].join("-")
-    : "";
-
   const dateMatches = !selectedDate || matchDate === selectedDate;
 
   return text.includes(search) && dateMatches;
