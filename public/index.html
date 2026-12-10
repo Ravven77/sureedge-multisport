@@ -952,7 +952,15 @@ const matchDate = kickoff
 
     if (!list) return;
 
-    status.textContent = "Analysing bookmaker odds...";
+const dateInput = document.getElementById("se-picks-date");
+
+if (dateInput && !dateInput.value) {
+  dateInput.value = localDate();
+}
+
+const selectedDate = dateInput ? dateInput.value : "";
+
+status.textContent = "Analysing bookmaker odds...";
     list.innerHTML = '<div class="empty">Scanning available fixtures...</div>';
 
     const MIN_BOOKMAKERS = 2;
@@ -979,8 +987,25 @@ const matchDate = kickoff
       }).format(date);
     }
 
-    for (const sport of ["soccer", "basketball"]) {
-      const fixtures = allFixtures[sport] || [];
+    const fixturesResponse = await fetch(
+  selectedDate
+    ? `/api/predictions/events?date=${encodeURIComponent(selectedDate)}`
+    : "/api/predictions/events"
+);
+
+if (!fixturesResponse.ok) {
+  throw new Error("Could not load fixtures for the selected date.");
+}
+
+const fixturesResult = await fixturesResponse.json();
+
+const picksFixtures = {
+  soccer: fixturesResult.sports?.soccer?.data || [],
+  basketball: fixturesResult.sports?.basketball?.data || []
+};
+
+for (const sport of ["soccer", "basketball"]) {
+  const fixtures = picksFixtures[sport] || [];
 
       for (const match of fixtures.slice(0, 15)) {
         try {
@@ -1123,11 +1148,17 @@ const matchDate = kickoff
       </div>
     `).join("");
   }
-  const picksRefresh = document.getElementById("se-picks-refresh");
-
-  if (picksRefresh) {
-    picksRefresh.addEventListener("click", loadBestPicks);
+  document.addEventListener("click", function(event) {
+  if (event.target.closest("#se-picks-refresh")) {
+    loadBestPicks();
   }
+});
+
+document.addEventListener("change", function(event) {
+  if (event.target.id === "se-picks-date") {
+    loadBestPicks();
+  }
+});
 
   document.querySelectorAll('[data-page="picks"]').forEach(button => {
     button.addEventListener("click", loadBestPicks);
@@ -1198,7 +1229,10 @@ loadFixtures();
   <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px">
     <button type="button" id="se-picks-refresh" class="btn">
       Refresh Best Picks
-    </button>
+    </button><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:12px 0 18px">
+  <label for="se-picks-date">Choose match date:</label>
+  <input type="date" id="se-picks-date">
+</div>
     <span id="se-picks-status" class="meta">
       Waiting for predictions...
     </span>
