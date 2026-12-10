@@ -943,7 +943,7 @@ const matchDate = kickoff
   }
   // SUREEDGE DAILY BEST PICKS ENGINE
 
-  async function loadBestPicks() {
+    async function loadBestPicks() {
     const list = document.getElementById("se-picks-list");
     const status = document.getElementById("se-picks-status");
     const fixturesCount = document.getElementById("se-picks-fixtures");
@@ -955,9 +955,29 @@ const matchDate = kickoff
     status.textContent = "Analysing bookmaker odds...";
     list.innerHTML = '<div class="empty">Scanning available fixtures...</div>';
 
+    const MIN_BOOKMAKERS = 2;
+    const MIN_PROBABILITY = 0.65;
+    const MAX_PICKS = 10;
+
     let analysed = 0;
     const picks = [];
     const sportsFound = new Set();
+
+    function formatKickoff(dateValue) {
+      if (!dateValue) return "Time unavailable";
+
+      const date = new Date(dateValue);
+
+      if (Number.isNaN(date.getTime())) {
+        return "Time unavailable";
+      }
+
+      return new Intl.DateTimeFormat("en-NG", {
+        timeZone: "Africa/Lagos",
+        dateStyle: "medium",
+        timeStyle: "short"
+      }).format(date);
+    }
 
     for (const sport of ["soccer", "basketball"]) {
       const fixtures = allFixtures[sport] || [];
@@ -972,7 +992,10 @@ const matchDate = kickoff
 
           const result = await response.json();
           const event = result.odds;
+
           if (!event) continue;
+
+          analysed++;
 
           const bookmakers = event.bookmakers || [];
           const probabilities = {};
@@ -985,17 +1008,20 @@ const matchDate = kickoff
             if (!market || !market.outcomes) return;
 
             const valid = market.outcomes.filter(o =>
+              Number.isFinite(Number(o.price)) &&
               Number(o.price) > 1
             );
 
             if (valid.length < 2) return;
 
             const total = valid.reduce(
-              (sum, o) => sum + 1 / Number(o.price), 0
+              (sum, outcome) => sum + 1 / Number(outcome.price),
+              0
             );
 
             valid.forEach(outcome => {
-              const probability = (1 / Number(outcome.price)) / total;
+              const probability =
+                (1 / Number(outcome.price)) / total;
 
               if (!probabilities[outcome.name]) {
                 probabilities[outcome.name] = [];
@@ -1005,28 +1031,41 @@ const matchDate = kickoff
             });
           });
 
-          analysed++;
+          const matchPicks = [];
 
           Object.entries(probabilities).forEach(([selection, values]) => {
-            if (!values.length) return;
+            if (values.length < MIN_BOOKMAKERS) return;
 
             const probability =
-              values.reduce((sum, value) => sum + value, 0) / values.length;
+              values.reduce((sum, value) => sum + value, 0) /
+              values.length;
 
-            const averageOdds =
-              1 / probability;
+            if (probability < MIN_PROBABILITY) return;
 
-            picks.push({
+            matchPicks.push({
               sport,
               match: `${event.home_team} vs ${event.away_team}`,
               selection,
               probability,
-              odds: averageOdds,
-              bookmakers: values.length
+              odds: 1 / probability,
+              bookmakers: values.length,
+              kickoff: formatKickoff(
+                event.commence_time || match.commence_time
+              ),
+              competition:
+                event.sport_title || match.sport_title || ""
             });
-
-            sportsFound.add(sport);
           });
+
+          // Keep only the strongest qualifying selection per match.
+          matchPicks.sort(
+            (a, b) => b.probability - a.probability
+          );
+
+          if (matchPicks.length) {
+            picks.push(matchPicks[0]);
+            sportsFound.add(sport);
+          }
 
         } catch (error) {
           console.warn("Best Picks fixture skipped:", error);
@@ -1036,7 +1075,7 @@ const matchDate = kickoff
 
     picks.sort((a, b) => b.probability - a.probability);
 
-    const bestPicks = picks.slice(0, 10);
+    const bestPicks = picks.slice(0, MAX_PICKS);
 
     fixturesCount.textContent = analysed;
     picksCount.textContent = bestPicks.length;
@@ -1046,24 +1085,44 @@ const matchDate = kickoff
 
     if (!bestPicks.length) {
       list.innerHTML =
-        '<div class="empty">No suitable bookmaker odds were available. Try refreshing later.</div>';
+        '<div class="empty">No selections met the minimum requirements of 65% probability and 2 bookmaker prices. Try refreshing later.</div>';
       return;
     }
 
     list.innerHTML = bestPicks.map((pick, index) => `
       <div class="stat" style="margin-bottom:12px">
         <strong>#${index + 1} ${safe(pick.match)}</strong>
-        <p>${safe(pick.sport === "soccer" ? "Football" : "Basketball")}</p>
-        <p>Selection: <strong>${safe(pick.selection)}</strong></p>
+
+        <p>${safe(
+          pick.sport === "soccer" ? "Football" : "Basketball"
+        )}</p>
+
+        ${pick.competition
+          ? `<p>Competition: ${safe(pick.competition)}</p>`
+          : ""}
+
+        <p>Selection:
+          <strong>${safe(pick.selection)}</strong>
+        </p>
+
         <p>Consensus implied probability:
           <strong>${(pick.probability * 100).toFixed(1)}%</strong>
         </p>
-        <p>Average odds: <strong>${pick.odds.toFixed(2)}</strong></p>
-        <small>Based on ${pick.bookmakers} bookmaker prices</small>
+
+        <p>Fair odds estimate:
+          <strong>${pick.odds.toFixed(2)}</strong>
+        </p>
+
+        <p>Kickoff:
+          <strong>${safe(pick.kickoff)}</strong>
+        </p>
+
+        <small>
+          Supported by ${pick.bookmakers} bookmaker prices
+        </small>
       </div>
     `).join("");
   }
-
   const picksRefresh = document.getElementById("se-picks-refresh");
 
   if (picksRefresh) {
