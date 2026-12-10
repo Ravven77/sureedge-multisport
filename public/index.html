@@ -491,7 +491,14 @@ const matches = allFixtures[currentSport].filter(match => {
     ? new Date(match.commence_time)
     : null;
 
-  const matchDate = kickoff
+const matchDate = kickoff
+  ? new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Africa/Lagos",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit"
+    }).format(kickoff)
+  : "";
     ? [
         kickoff.getFullYear(),
         String(kickoff.getMonth() + 1).padStart(2, "0"),
