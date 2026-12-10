@@ -964,8 +964,8 @@ status.textContent = "Analysing bookmaker odds...";
     list.innerHTML = '<div class="empty">Scanning available fixtures...</div>';
 
     const MIN_BOOKMAKERS = 2;
-    const MIN_PROBABILITY = 0.65;
-    const MAX_PICKS = 10;
+const MIN_PROBABILITY = 0.55;
+const MAX_PICKS = 10;
 
     let analysed = 0;
     const picks = [];
@@ -1007,7 +1007,7 @@ const picksFixtures = {
 for (const sport of ["soccer", "basketball"]) {
   const fixtures = picksFixtures[sport] || [];
 
-      for (const match of fixtures.slice(0, 15)) {
+      for (const match of fixtures) {
         try {
           const response = await fetch(
             `/api/predictions/event/${encodeURIComponent(match.id)}/odds`
