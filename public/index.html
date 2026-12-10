@@ -44,7 +44,97 @@ h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:0 0 9px}
 .foot{font-size:12px;color:#75879a;line-height:1.6;margin-top:24px}
 @media(max-width:850px){.controls{grid-template-columns:1fr 1fr}.controls .btn{width:100%}}
 @media(max-width:500px){.controls{grid-template-columns:1fr}.stats{grid-template-columns:1fr}.top{align-items:flex-start;flex-direction:column}.resulthead{flex-direction:column}.legs{font-size:12px}.legs th,.legs td{padding:8px 5px}}
-</style>
+/* SUREEDGE DASHBOARD NAVIGATION */
+.se-main-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+  padding: 10px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.se-main-nav button {
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.se-main-nav button.active {
+  background: #183b35;
+  color: var(--green);
+  border-color: var(--green);
+}
+
+/* DASHBOARD HOME */
+.se-dashboard-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 22px;
+}
+
+.se-module-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  min-height: 145px;
+  padding: 18px;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.se-module-card span {
+  font-size: 25px;
+}
+
+.se-module-card strong {
+  font-size: 15px;
+}
+
+.se-module-card small {
+  color: var(--muted);
+  line-height: 1.5;
+}
+
+.se-module-card:hover {
+  border-color: var(--green);
+}
+
+/* PAGE VISIBILITY */
+.se-page {
+  display: none;
+}
+
+.se-page.active {
+  display: block;
+}
+
+@media (max-width: 600px) {
+  .se-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .se-main-nav {
+    gap: 5px;
+  }
+
+  .se-main-nav button {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}</style>
 </head>
 <body>
 <main class="wrap">
@@ -54,6 +144,58 @@ h1{font-size:clamp(27px,4vw,42px);letter-spacing:-1.5px;margin:0 0 9px}
 <div class="status" id="connection">● Checking provider…</div>
 </div>
 
+<!-- SUREEDGE MAIN NAVIGATION -->
+<nav class="se-main-nav" id="se-main-nav">
+  <button class="active" data-page="dashboard">Dashboard</button>
+  <button data-page="arbitrage">Arbitrage</button>
+  <button data-page="predictions">Predictions</button>
+  <button data-page="picks">Best Picks</button>
+  <button data-page="results">Results</button>
+  <button data-page="settings">Settings</button>
+</nav>
+
+<!-- SUREEDGE DASHBOARD HOME -->
+<section id="se-dashboard" class="se-page active">
+  <h1>Welcome to SureEdge</h1>
+  <p class="sub">
+    Your central hub for sports arbitrage, predictions and analytics.
+  </p>
+
+  <div class="se-dashboard-grid">
+    <button class="se-module-card" data-page="arbitrage">
+      <span>📊</span>
+      <strong>Arbitrage Scanner</strong>
+      <small>Find and calculate arbitrage opportunities.</small>
+    </button>
+
+    <button class="se-module-card" data-page="predictions">
+      <span>🧠</span>
+      <strong>Predictions Centre</strong>
+      <small>Football and basketball predictions.</small>
+    </button>
+
+    <button class="se-module-card" data-page="picks">
+      <span>🏆</span>
+      <strong>Daily Best Picks</strong>
+      <small>Discover the highest-rated selections.</small>
+    </button>
+
+    <button class="se-module-card" data-page="results">
+      <span>📈</span>
+      <strong>Results & Accuracy</strong>
+      <small>Track prediction performance.</small>
+    </button>
+
+    <button class="se-module-card" data-page="settings">
+      <span>⚙️</span>
+      <strong>Platform Settings</strong>
+      <small>Manage your SureEdge modules.</small>
+    </button>
+  </div>
+</section>
+<!-- END SUREEDGE DASHBOARD HOME -->
+<!-- SUREEDGE ARBITRAGE MODULE -->
+<section id="se-arbitrage" class="se-page">
 <h1>Multi-sport arbitrage scanner</h1>
 <p class="sub">Compare available bookmaker prices across sports. Search matches, select a date and check calculated arbitrage opportunities.</p>
 
@@ -114,7 +256,8 @@ Only bookmakers whose odds are actually returned by the provider can be compared
 <div id="results" class="empty">Choose a sport, date and scan to check available odds.</div>
 </section>
 
-<p class="foot">
+<p class="foot"></section>
+<!-- END SUREEDGE ARBITRAGE MODULE -->
 Important: this tool is an odds calculator, not a bookmaker or a guarantee that bets will be accepted. Odds can change, accounts can be limited, and markets can be voided or settled under different rules. Recheck every price on the bookmaker before placing all legs. No bets are placed automatically.
 </p>
 
@@ -430,7 +573,7 @@ const response = await fetch(url);
 .se-market-note{color:#92a2b4;font-size:12px;margin-top:10px}
 </style>
 
-<section class="panel" id="se-predictions">
+<section class="panel se-page" id="se-predictions">
   <h1 style="font-size:27px">Predictions Centre</h1>
   <p class="sub">Explore upcoming football and basketball fixtures.</p>
 
@@ -855,7 +998,74 @@ document.getElementById("se-date-clear").addEventListener("click", () => {
 loadFixtures();
 })();
 </script>
-<!-- END SUREEDGE PREDICTIONS CENTRE -->
+<!-- END SUREEDGE PREDICTIONS CENTRE --><!-- SUREEDGE DAILY BEST PICKS -->
+<section class="panel se-page" id="se-picks">
+  <h1>Daily Best Picks</h1>
+  <p class="sub">Your highest-rated football and basketball selections.</p>
+  <div class="empty">
+    Best Picks module coming soon.
+  </div>
+</section>
 
+<!-- SUREEDGE RESULTS -->
+<section class="panel se-page" id="se-results">
+  <h1>Results & Accuracy</h1>
+  <p class="sub">Track predictions, completed matches and accuracy.</p>
+  <div class="empty">
+    Results and accuracy tracking coming soon.
+  </div>
+</section>
+
+<!-- SUREEDGE SETTINGS -->
+<section class="panel se-page" id="se-settings">
+  <h1>Platform Settings</h1>
+  <p class="sub">Manage your SureEdge modules and preferences.</p>
+  <div class="empty">
+    Module management coming soon.
+  </div>
+</section>
+<!-- SUREEDGE PAGE NAVIGATION -->
+<script>
+(function () {
+  const pages = [
+    "se-dashboard",
+    "se-arbitrage",
+    "se-predictions",
+    "se-picks",
+    "se-results",
+    "se-settings"
+  ];
+
+  function showPage(pageName) {
+    const pageId = "se-" + pageName;
+
+    pages.forEach(id => {
+      const page = document.getElementById(id);
+      if (page) {
+        page.classList.toggle("active", id === pageId);
+      }
+    });
+
+    document.querySelectorAll("#se-main-nav button").forEach(button => {
+      button.classList.toggle(
+        "active",
+        button.dataset.page === pageName
+      );
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+
+  document.querySelectorAll("#se-main-nav button, .se-module-card")
+    .forEach(button => {
+      button.addEventListener("click", () => {
+        showPage(button.dataset.page);
+      });
+    });
+
+  showPage("dashboard");
+})();
+</script>
+<!-- END SUREEDGE PAGE NAVIGATION -->
 </body>
 </html>
