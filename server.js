@@ -330,13 +330,42 @@ app.get("/api/scan", async (req, res) => {
 
     const window = getDateWindow(date);
 
-    const params = new URLSearchParams({
-      region: "ng",
-      sports: sport,
-      markets: "h2h",
-      commenceTimeFrom: window.from,
-      commenceTimeTo: window.to
-    });
+    
+const params = new URLSearchParams({
+  region: "ng",
+  sports: sport,
+  bookmakers: [...ALLOWED].join(","),
+  markets: "h2h",
+  commenceTimeFrom: window.from,
+  commenceTimeTo: window.to
+});
+
+// Check the price first. Quotes are free.
+const quoteParams = new URLSearchParams(params);
+quoteParams.set("quote", "true");
+
+const quote = await oddsRelay(
+  `/v2/odds/raw?${quoteParams.toString()}`
+);
+
+const quotedCost = Number(quote.cost);
+const remainingTokens = Number(quote.remaining);
+
+if (
+  !Number.isFinite(quotedCost) ||
+  !Number.isFinite(remainingTokens)
+) {
+  throw new Error("Could not verify the OddsRelay token cost.");
+}
+
+if (quotedCost > remainingTokens) {
+  return res.status(402).json({
+    error: "Not enough OddsRelay tokens for this scan.",
+    estimated_cost: quotedCost,
+    remaining_tokens: remainingTokens,
+    message: "Your scan has not been charged. Try again when your allowance resets."
+  });
+}
 
     let cursor = null;
     let pages = 0;
